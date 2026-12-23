@@ -98,6 +98,15 @@ def validate_image(path: Path, strict_checkerboard: bool = False) -> ValidationR
         )
     )
 
+    if source_stats.max_alpha == 0:
+        checks.append(
+            CheckResult(
+                name="visible_content",
+                status="fail",
+                message="Image is fully transparent. No visible pixels remain.",
+            )
+        )
+
     checkerboard = looks_like_baked_checkerboard(image)
     checker_status = (
         "fail" if checkerboard and strict_checkerboard else "warn" if checkerboard else "pass"
