@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 from assetcut.validate import validate_folder, validate_image
@@ -16,6 +17,28 @@ def test_validate_real_transparent_png(tmp_path: Path) -> None:
     report = validate_image(path)
 
     assert report.ok
+
+
+@pytest.mark.parametrize("strict", [False, True])
+def test_validate_fails_fully_transparent_png(tmp_path: Path, strict: bool) -> None:
+    path = tmp_path / "empty.png"
+    Image.new("RGBA", (16, 16), (0, 0, 0, 0)).save(path)
+
+    report = validate_image(path, strict_checkerboard=strict)
+
+    assert not report.ok
+    assert any(
+        check.name == "visible_content" and check.status == "fail" for check in report.checks
+    )
+
+
+def test_validate_accepts_faint_content_without_opaque_pixels(tmp_path: Path) -> None:
+    path = tmp_path / "faint.png"
+    image = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    image.putpixel((8, 8), (0, 0, 0, 1))
+    image.save(path)
+
+    assert validate_image(path, strict_checkerboard=True).ok
 
 
 def test_validate_fails_opaque_png(tmp_path: Path) -> None:
